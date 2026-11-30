@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -14,7 +14,7 @@
     .tab-btn { padding: 14px; border: none; border-radius: 12px; font-weight: bold; font-size: 1rem; cursor: pointer; background: #1e293b; color: #94a3b8; }
     .tab-btn.active { background: #0284c7; color: white; }
     .card { background: #1e293b; padding: 20px; border-radius: 16px; margin-bottom: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
-    .mic-btn { width: 120px; height: 120px; border-radius: 50%; border: none; background: #22c55e; color: #052e16; font-size: 1.1rem; font-weight: bold; cursor: pointer; display: block; margin: 16px auto; box-shadow: 0 0 25px rgba(34,197,94,0.5); }
+    .mic-btn { width: 135px; height: 135px; border-radius: 50%; border: none; background: #22c55e; color: #052e16; font-size: 1rem; font-weight: bold; cursor: pointer; display: block; margin: 16px auto; box-shadow: 0 0 25px rgba(34,197,94,0.5); }
     .mic-btn.listening { background: #ef4444; color: white; animation: pulse 1s infinite; }
     @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.07); } 100% { transform: scale(1); } }
     .price-box { background: #064e3b; border: 2px solid #10b981; padding: 16px; border-radius: 12px; text-align: center; margin-top: 12px; }
@@ -29,8 +29,8 @@
     <header>
       <h1>🎙️ Moolya Voice</h1>
       <select id="langSelect">
+        <option value="te-IN" selected>తెలుగు (Telugu)</option>
         <option value="en-IN">English (India)</option>
-        <option value="te-IN">తెలుగు (Telugu)</option>
         <option value="hi-IN">हिन्दी (Hindi)</option>
       </select>
     </header>
@@ -44,18 +44,18 @@
     <div id="makerSection" class="card">
       <label>Select Your Trade:</label>
       <select id="tradeSelect" style="width:100%; margin-top:6px;">
+        <option>Goldsmith</option>
         <option>Eco-Artisan / Potter</option>
         <option>Farmer / Grower</option>
-        <option>Goldsmith</option>
         <option>Blacksmith</option>
         <option>Home Skincare / Food</option>
       </select>
 
-      <button class="mic-btn" id="makerMic" onclick="startVoice('maker')">🎤 TAP TO SPEAK</button>
-      <p class="sample-hint">Try saying: <i>"Made 200 clay cups using 2 bags of clay"</i> or <i>"8g 22k gold ring"</i></p>
+      <button class="mic-btn" id="makerMic" onclick="toggleVoice('maker')">🎤 TAP TO SPEAK</button>
+      <p class="sample-hint">Tap <b>STOP & GO</b> when finished speaking (or pause for 2.5 seconds)</p>
 
       <div style="display:flex; gap:8px; margin-top:10px;">
-        <input id="makerInput" placeholder="Or type/dictate with Wispr Flow..." style="flex:1;" />
+        <input id="makerInput" placeholder="Your spoken words appear here..." style="flex:1;" />
         <button onclick="submitMaker()" style="padding:10px 14px; border-radius:10px; border:none; background:#38bdf8; font-weight:bold;">Go</button>
       </div>
 
@@ -63,7 +63,7 @@
         <div id="resItem" style="font-weight:bold;"></div>
         <div class="price-big" id="resTotal"></div>
         <div id="resUnit" style="color:#a7f3d0;"></div>
-        <p id="resSpoken" style="font-size:0.9rem; margin-top:8px;"></p>
+        <p id="resSpoken" style="font-size:0.95rem; margin-top:8px;"></p>
         <button class="action-btn" onclick="publishToEco()">📢 List Fair Price for Local Buyers</button>
       </div>
     </div>
@@ -71,10 +71,10 @@
     <!-- ECO BUYER MODE -->
     <div id="ecoSection" class="card" style="display:none;">
       <h3 style="margin-top:0;">Replace Plastic With Local Makers</h3>
-      <button class="mic-btn" id="ecoMic" onclick="startVoice('eco')">🎤 ASK FOR ECO SWAP</button>
-      <p class="sample-hint">Try saying: <i>"Affordable replacement for 100 plastic cups"</i></p>
+      <button class="mic-btn" id="ecoMic" onclick="toggleVoice('eco')">🎤 ASK FOR ECO SWAP</button>
+      <p class="sample-hint">Example: <i>"100 clay cups"</i> or <i>"plastic plates replacement"</i></p>
       <div style="display:flex; gap:8px; margin-top:10px;">
-        <input id="ecoInput" placeholder="e.g. plastic plates or cups..." style="flex:1;" />
+        <input id="ecoInput" placeholder="e.g. clay cups or plates..." style="flex:1;" />
         <button onclick="submitEco()" style="padding:10px 14px; border-radius:10px; border:none; background:#22c55e; font-weight:bold;">Find</button>
       </div>
       <div id="ecoResults"></div>
@@ -89,6 +89,11 @@
 
   <script>
     let lastCalc = null;
+    let activeRecognition = null;
+    let isListening = false;
+    let silenceTimer = null;
+
+    window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
 
     function switchMode(mode) {
       document.getElementById('makerSection').style.display = mode === 'maker' ? 'block' : 'none';
@@ -103,37 +108,66 @@
         window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(text);
         utter.lang = lang;
+        utter.rate = 0.85;
+        const voices = window.speechSynthesis.getVoices();
+        const matchedVoice = voices.find(v => v.lang === lang) ||
+                             voices.find(v => v.lang.startsWith(lang.split('-'))) ||
+                             voices.find(v => v.lang.includes('IN'));
+        if (matchedVoice) utter.voice = matchedVoice;
         window.speechSynthesis.speak(utter);
       }
     }
 
-    function startVoice(mode) {
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRecognition) {
-        alert("Browser speech recognition unavailable here—type or dictate with Wispr Flow in the box below!");
+    function toggleVoice(mode) {
+      if (isListening && activeRecognition) {
+        activeRecognition.stop();
         return;
       }
+
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert("Speech recognition unavailable—type in the box below!");
+        return;
+      }
+
       const recognition = new SpeechRecognition();
+      activeRecognition = recognition;
       const lang = document.getElementById('langSelect').value;
       recognition.lang = lang;
+      recognition.continuous = true;
+      recognition.interimResults = true;
+
       const btn = document.getElementById(mode === 'maker' ? 'makerMic' : 'ecoMic');
+      const inputEl = document.getElementById(mode === 'maker' ? 'makerInput' : 'ecoInput');
+      inputEl.value = "";
+      isListening = true;
       btn.classList.add('listening');
-      btn.innerText = "Listening...";
+      btn.innerText = "🛑 STOP & GO";
 
       recognition.onresult = (event) => {
-        const transcript = event.results[0][0].transcript;
-        if (mode === 'maker') {
-          document.getElementById('makerInput').value = transcript;
-          submitMaker();
-        } else {
-          document.getElementById('ecoInput').value = transcript;
-          submitEco();
+        let fullTranscript = "";
+        for (let i = 0; i < event.results.length; i++) {
+          fullTranscript += event.results[i].transcript;
         }
+        inputEl.value = fullTranscript;
+
+        clearTimeout(silenceTimer);
+        silenceTimer = setTimeout(() => {
+          if (isListening) recognition.stop();
+        }, 2500);
       };
+
       recognition.onend = () => {
+        clearTimeout(silenceTimer);
+        isListening = false;
         btn.classList.remove('listening');
         btn.innerText = mode === 'maker' ? "🎤 TAP TO SPEAK" : "🎤 ASK FOR ECO SWAP";
+        if (inputEl.value.trim() !== "") {
+          if (mode === 'maker') submitMaker();
+          else submitEco();
+        }
       };
+
       recognition.start();
     }
 
@@ -153,8 +187,8 @@
 
       document.getElementById('makerResult').style.display = 'block';
       document.getElementById('resItem').innerText = `${data.item} (${data.qty} ${data.unit})`;
-      document.getElementById('resTotal').innerText = `₹${data.total_fair_price} Minimum Fair Price`;
-      document.getElementById('resUnit').innerText = `₹${data.fair_unit_price} per ${data.unit} (Live Market + Labor Included)`;
+      document.getElementById('resTotal').innerText = `₹${data.total_fair_price}`;
+      document.getElementById('resUnit').innerText = `₹${data.fair_unit_price} / ${data.unit}` + (data.breakdown ? ` • ${data.breakdown}` : '');
       document.getElementById('resSpoken').innerText = `🔊 "${data.spoken_reply}"`;
 
       speakText(data.spoken_reply, lang);
@@ -186,25 +220,3 @@
       });
       const data = await res.json();
       const container = document.getElementById('ecoResults');
-      container.innerHTML = data.matches.map(m => `
-        <div class="list-item">
-          <strong>${m.item}</strong> — <span style="color:#34d399; font-weight:bold;">₹${m.price} / ${m.unit}</span><br/>
-          <small>Maker: ${m.maker} • Stock: ${m.qty} ${m.unit}</small><br/>
-          <a href="https://wa.me{m.phone}?text=Hi! I found your ${m.item} on Moolya Voice." target="_blank" style="color:#38bdf8; font-size:0.9rem;">💬 Direct WhatsApp Order (Zero Middleman)</a>
-        </div>
-      `).join('');
-    }
-
-    function renderInventory(inv) {
-      document.getElementById('inventoryList').innerHTML = inv.map(i => `
-        <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #334155;">
-          <span>${i.item}</span>
-          <strong style="color:${i.qty < 5 ? '#ef4444' : '#38bdf8'};">${i.qty} ${i.unit}</strong>
-        </div>
-      `).join('');
-    }
-
-    fetch('/api/state').then(r => r.json()).then(d => renderInventory(d.inventory));
-  </script>
-</body>
-</html>
