@@ -11,12 +11,12 @@ MARKET_RATES = {
     "gold_24k": {"unit": "gram", "rate": 12704},
 }
 
-INVENTORY = [
-    {"item": "Clay (మట్టి)", "qty": 20, "unit": "bags"},
-    {"item": "22k Gold Wire", "qty": 50, "unit": "grams"},
-    {"item": "Iron Rod", "qty": 100, "unit": "kg"},
-    {"item": "Aloe Gel", "qty": 5000, "unit": "grams"},
-]
+STOCK = {
+    "clay": {"item": "Clay (మట్టి)", "qty": 20, "unit": "bags"},
+    "gold": {"item": "22k Gold Wire", "qty": 50, "unit": "grams"},
+    "iron": {"item": "Iron Rod", "qty": 100, "unit": "kg"},
+    "aloe": {"item": "Aloe Gel", "qty": 5000, "unit": "grams"},
+}
 
 ECO_LISTINGS = [
     {"maker": "Ramesh Pottery (Local Cluster)", "item": "Terracotta Clay Cups", "replaces": "plastic cups", "price": 4, "unit": "piece", "qty": 500, "phone": "919000000001"},
@@ -30,7 +30,7 @@ def home():
 
 @app.route("/api/state", methods=["GET"])
 def get_state():
-    return jsonify({"inventory": INVENTORY, "listings": ECO_LISTINGS})
+    return jsonify({"inventory": list(STOCK.values()), "listings": ECO_LISTINGS})
 
 @app.route("/api/maker", methods=["POST"])
 def process_maker():
@@ -45,16 +45,20 @@ def process_maker():
     rate_words = ["rate", "current", "today", "cost", "price", "entha", "dhara", "retu", "ధర", "రేటు", "ఎంత", "ఈరోజు", "भाव", "रेट", "कीमत"]
     is_rate_query = any(w in speech for w in rate_words) and len(weights) == 0 and len(numbers) == 0
 
-    if len(weights) > 0:
-        qty = weights[0]
+    first_weight = next(iter(weights), None)
+    first_number = next(iter(numbers), None)
+    second_number = next(iter(numbers[1:]), 0)
+
+    if first_weight is not None:
+        qty = first_weight
     elif is_rate_query:
         qty = 1
-    elif len(numbers) > 0:
-        qty = numbers[0]
+    elif first_number is not None:
+        qty = first_number
     else:
         qty = 10
 
-    expense = numbers[1] if (len(numbers) > 1 and len(weights) == 0) else 0
+    expense = second_number if (len(numbers) > 1 and len(weights) == 0) else 0
 
     item_name = "Custom Batch"
     unit = "pieces"
@@ -116,7 +120,7 @@ def process_maker():
         unit = "pieces"
         fair_unit_price = 4
         total_fair_price = round(qty * fair_unit_price)
-        INVENTORY[0]["qty"] = max(0, INVENTORY[0]["qty"] - 2)
+        STOCK["clay"]["qty"] = max(0, STOCK["clay"]["qty"] - 2)
         breakdown = "Clay + kiln firing + artisan labor"
         en_reply = f"Your fair price for {qty:g} clay cups is {total_fair_price} rupees, or 4 rupees per cup."
         te_reply = f"{qty:g} మట్టి కప్పులకు న్యాయమైన ధర {total_fair_price} రూపాయలు. ఒక్కో కప్పు 4 రూపాయలు."
@@ -156,7 +160,7 @@ def process_maker():
         "total_fair_price": total_fair_price,
         "breakdown": breakdown,
         "spoken_reply": spoken_reply,
-        "inventory": INVENTORY
+        "inventory": list(STOCK.values())
     })
 
 @app.route("/api/publish", methods=["POST"])
