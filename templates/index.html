@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -14,7 +14,7 @@
     .tab-btn { padding: 14px; border: none; border-radius: 12px; font-weight: bold; font-size: 1rem; cursor: pointer; background: #1e293b; color: #94a3b8; }
     .tab-btn.active { background: #0284c7; color: white; }
     .card { background: #1e293b; padding: 20px; border-radius: 16px; margin-bottom: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
-    .mic-btn { width: 135px; height: 135px; border-radius: 50%; border: none; background: #22c55e; color: #052e16; font-size: 1rem; font-weight: bold; cursor: pointer; display: block; margin: 16px auto; box-shadow: 0 0 25px rgba(34,197,94,0.5); }
+    .mic-btn { width: 120px; height: 120px; border-radius: 50%; border: none; background: #22c55e; color: #052e16; font-size: 1.1rem; font-weight: bold; cursor: pointer; display: block; margin: 16px auto; box-shadow: 0 0 25px rgba(34,197,94,0.5); }
     .mic-btn.listening { background: #ef4444; color: white; animation: pulse 1s infinite; }
     @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.07); } 100% { transform: scale(1); } }
     .price-box { background: #064e3b; border: 2px solid #10b981; padding: 16px; border-radius: 12px; text-align: center; margin-top: 12px; }
@@ -29,188 +29,133 @@
     <header>
       <h1>🎙️ Moolya Voice</h1>
       <select id="langSelect">
-        <option value="te-IN" selected>తెలుగు (Telugu)</option>
         <option value="en-IN">English (India)</option>
+        <option value="te-IN">తెలుగు (Telugu)</option>
         <option value="hi-IN">हिन्दी (Hindi)</option>
       </select>
     </header>
 
     <div class="tabs">
-      <button type="button" class="tab-btn active" id="makerTabBtn">🛠️ I am a Maker</button>
-      <button type="button" class="tab-btn" id="ecoTabBtn">🌱 Find Eco Swaps</button>
+      <button class="tab-btn active" id="makerTabBtn" onclick="switchMode('maker')">🛠️ I am a Maker</button>
+      <button class="tab-btn" id="ecoTabBtn" onclick="switchMode('eco')">🌱 Find Eco Swaps</button>
     </div>
 
+    <!-- MAKER MODE -->
     <div id="makerSection" class="card">
-      <label for="tradeSelect">Select Your Trade:</label>
+      <label>Select Your Trade:</label>
       <select id="tradeSelect" style="width:100%; margin-top:6px;">
-        <option>Goldsmith</option>
         <option>Eco-Artisan / Potter</option>
         <option>Farmer / Grower</option>
+        <option>Goldsmith</option>
         <option>Blacksmith</option>
         <option>Home Skincare / Food</option>
       </select>
 
-      <button type="button" class="mic-btn" id="makerMic">🎤 TAP TO SPEAK</button>
-      <p class="sample-hint">Tap <b>STOP &amp; GO</b> when finished speaking (or pause for 2.5 seconds)</p>
+      <button class="mic-btn" id="makerMic" onclick="startVoice('maker')">🎤 TAP TO SPEAK</button>
+      <p class="sample-hint">Try saying: <i>"Made 200 clay cups using 2 bags of clay"</i> or <i>"8g 22k gold ring"</i></p>
 
       <div style="display:flex; gap:8px; margin-top:10px;">
-        <input id="makerInput" placeholder="Speak or type here..." style="flex:1;" />
-        <button type="button" id="makerGoBtn" style="padding:10px 14px; border-radius:10px; border:none; background:#38bdf8; font-weight:bold; cursor:pointer;">Go</button>
+        <input id="makerInput" placeholder="Or type/dictate with Wispr Flow..." style="flex:1;" />
+        <button onclick="submitMaker()" style="padding:10px 14px; border-radius:10px; border:none; background:#38bdf8; font-weight:bold;">Go</button>
       </div>
 
       <div id="makerResult" style="display:none;" class="price-box">
         <div id="resItem" style="font-weight:bold;"></div>
         <div class="price-big" id="resTotal"></div>
         <div id="resUnit" style="color:#a7f3d0;"></div>
-        <p id="resSpoken" style="font-size:0.95rem; margin-top:8px;"></p>
-        <button type="button" class="action-btn" id="publishBtn">📢 List Fair Price for Local Buyers</button>
+        <p id="resSpoken" style="font-size:0.9rem; margin-top:8px;"></p>
+        <button class="action-btn" onclick="publishToEco()">📢 List Fair Price for Local Buyers</button>
       </div>
     </div>
 
+    <!-- ECO BUYER MODE -->
     <div id="ecoSection" class="card" style="display:none;">
       <h3 style="margin-top:0;">Replace Plastic With Local Makers</h3>
-      <button type="button" class="mic-btn" id="ecoMic">🎤 ASK FOR ECO SWAP</button>
-      <p class="sample-hint">Example: <i>"100 clay cups"</i> or <i>"plastic plates replacement"</i></p>
+      <button class="mic-btn" id="ecoMic" onclick="startVoice('eco')">🎤 ASK FOR ECO SWAP</button>
+      <p class="sample-hint">Try saying: <i>"Affordable replacement for 100 plastic cups"</i></p>
       <div style="display:flex; gap:8px; margin-top:10px;">
-        <input id="ecoInput" placeholder="e.g. clay cups or plates..." style="flex:1;" />
-        <button type="button" id="ecoFindBtn" style="padding:10px 14px; border-radius:10px; border:none; background:#22c55e; font-weight:bold; cursor:pointer;">Find</button>
+        <input id="ecoInput" placeholder="e.g. plastic plates or cups..." style="flex:1;" />
+        <button onclick="submitEco()" style="padding:10px 14px; border-radius:10px; border:none; background:#22c55e; font-weight:bold;">Find</button>
       </div>
       <div id="ecoResults"></div>
     </div>
 
+    <!-- LIVE INVENTORY -->
     <div class="card">
       <h3 style="margin-top:0;">📦 Live Raw Material Stock</h3>
-      <div id="inventoryList">Loading stock...</div>
+      <div id="inventoryList"></div>
     </div>
   </div>
 
   <script>
     let lastCalc = null;
-    let activeRecognition = null;
-    let isListening = false;
-    let silenceTimer = null;
-
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.onvoiceschanged = function() {
-        window.speechSynthesis.getVoices();
-      };
-    }
 
     function switchMode(mode) {
-      document.getElementById("makerSection").style.display = mode === "maker" ? "block" : "none";
-      document.getElementById("ecoSection").style.display = mode === "eco" ? "block" : "none";
-      document.getElementById("makerTabBtn").classList.toggle("active", mode === "maker");
-      document.getElementById("ecoTabBtn").classList.toggle("active", mode === "eco");
-      if (mode === "eco") {
-        submitEco();
-      }
+      document.getElementById('makerSection').style.display = mode === 'maker' ? 'block' : 'none';
+      document.getElementById('ecoSection').style.display = mode === 'eco' ? 'block' : 'none';
+      document.getElementById('makerTabBtn').classList.toggle('active', mode === 'maker');
+      document.getElementById('ecoTabBtn').classList.toggle('active', mode === 'eco');
+      if (mode === 'eco') submitEco();
     }
 
     function speakText(text, lang) {
-      if (!("speechSynthesis" in window)) return;
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = lang;
-      utter.rate = 0.85;
-      const voices = window.speechSynthesis.getVoices();
-      const shortLang = lang.slice(0, 2);
-      const matchedVoice =
-        voices.find(function(v) { return v.lang === lang; }) ||
-        voices.find(function(v) { return v.lang.indexOf(shortLang) === 0; }) ||
-        voices.find(function(v) { return v.lang.indexOf("IN") !== -1; });
-      if (matchedVoice) {
-        utter.voice = matchedVoice;
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = lang;
+        window.speechSynthesis.speak(utter);
       }
-      window.speechSynthesis.speak(utter);
     }
 
-    function toggleVoice(mode) {
-      if (isListening && activeRecognition) {
-        activeRecognition.stop();
-        return;
-      }
-
+    function startVoice(mode) {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRecognition) {
-        alert("Speech recognition unavailable in this browser—type in the box below!");
+        alert("Browser speech recognition unavailable here—type or dictate with Wispr Flow in the box below!");
         return;
       }
-
       const recognition = new SpeechRecognition();
-      activeRecognition = recognition;
-      const lang = document.getElementById("langSelect").value;
+      const lang = document.getElementById('langSelect').value;
       recognition.lang = lang;
-      recognition.continuous = true;
-      recognition.interimResults = true;
+      const btn = document.getElementById(mode === 'maker' ? 'makerMic' : 'ecoMic');
+      btn.classList.add('listening');
+      btn.innerText = "Listening...";
 
-      const btn = document.getElementById(mode === "maker" ? "makerMic" : "ecoMic");
-      const inputEl = document.getElementById(mode === "maker" ? "makerInput" : "ecoInput");
-      inputEl.value = "";
-      isListening = true;
-      btn.classList.add("listening");
-      btn.innerText = "🛑 STOP & GO";
-
-      recognition.onresult = function(event) {
-        let fullTranscript = "";
-        Array.from(event.results).forEach(function(res) {
-          const alt = Array.from(res).shift();
-          if (alt) {
-            fullTranscript += alt.transcript;
-          }
-        });
-        inputEl.value = fullTranscript;
-
-        clearTimeout(silenceTimer);
-        silenceTimer = setTimeout(function() {
-          if (isListening) {
-            recognition.stop();
-          }
-        }, 2500);
-      };
-
-      recognition.onerror = function() {
-        isListening = false;
-        btn.classList.remove("listening");
-        btn.innerText = mode === "maker" ? "🎤 TAP TO SPEAK" : "🎤 ASK FOR ECO SWAP";
-      };
-
-      recognition.onend = function() {
-        clearTimeout(silenceTimer);
-        isListening = false;
-        btn.classList.remove("listening");
-        btn.innerText = mode === "maker" ? "🎤 TAP TO SPEAK" : "🎤 ASK FOR ECO SWAP";
-        if (inputEl.value.trim() !== "") {
-          if (mode === "maker") {
-            submitMaker();
-          } else {
-            submitEco();
-          }
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        if (mode === 'maker') {
+          document.getElementById('makerInput').value = transcript;
+          submitMaker();
+        } else {
+          document.getElementById('ecoInput').value = transcript;
+          submitEco();
         }
       };
-
+      recognition.onend = () => {
+        btn.classList.remove('listening');
+        btn.innerText = mode === 'maker' ? "🎤 TAP TO SPEAK" : "🎤 ASK FOR ECO SWAP";
+      };
       recognition.start();
     }
 
     async function submitMaker() {
-      const speech = document.getElementById("makerInput").value;
-      if (!speech.trim()) return;
-      const trade = document.getElementById("tradeSelect").value;
-      const lang = document.getElementById("langSelect").value;
+      const speech = document.getElementById('makerInput').value;
+      if (!speech) return;
+      const trade = document.getElementById('tradeSelect').value;
+      const lang = document.getElementById('langSelect').value;
 
-      const res = await fetch("/api/maker", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ speech: speech, trade: trade, lang: lang })
+      const res = await fetch('/api/maker', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ speech, trade, lang })
       });
       const data = await res.json();
-      lastCalc = Object.assign({}, data, { trade: trade });
+      lastCalc = { ...data, trade };
 
-      document.getElementById("makerResult").style.display = "block";
-      document.getElementById("resItem").innerText = data.item + " (" + data.qty + " " + data.unit + ")";
-      document.getElementById("resTotal").innerText = "₹" + data.total_fair_price;
-      document.getElementById("resUnit").innerText =
-        "₹" + data.fair_unit_price + " / " + data.unit + (data.breakdown ? " • " + data.breakdown : "");
-      document.getElementById("resSpoken").innerText = '🔊 "' + data.spoken_reply + '"';
+      document.getElementById('makerResult').style.display = 'block';
+      document.getElementById('resItem').innerText = `${data.item} (${data.qty} ${data.unit})`;
+      document.getElementById('resTotal').innerText = `₹${data.total_fair_price} Minimum Fair Price`;
+      document.getElementById('resUnit').innerText = `₹${data.fair_unit_price} per ${data.unit} (Live Market + Labor Included)`;
+      document.getElementById('resSpoken').innerText = `🔊 "${data.spoken_reply}"`;
 
       speakText(data.spoken_reply, lang);
       renderInventory(data.inventory);
@@ -218,9 +163,48 @@
 
     async function publishToEco() {
       if (!lastCalc) return;
-      await fetch("/api/publish", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+      await fetch('/api/publish', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({
           trade: lastCalc.trade,
           item: lastCalc.item,
+          price: lastCalc.fair_unit_price,
+          unit: lastCalc.unit,
+          qty: lastCalc.qty
+        })
+      });
+      alert("✅ Listed! Nearby buyers can now find your fair-priced eco items.");
+    }
+
+    async function submitEco() {
+      const query = document.getElementById('ecoInput').value;
+      const res = await fetch('/api/eco-search', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ query })
+      });
+      const data = await res.json();
+      const container = document.getElementById('ecoResults');
+      container.innerHTML = data.matches.map(m => `
+        <div class="list-item">
+          <strong>${m.item}</strong> — <span style="color:#34d399; font-weight:bold;">₹${m.price} / ${m.unit}</span><br/>
+          <small>Maker: ${m.maker} • Stock: ${m.qty} ${m.unit}</small><br/>
+          <a href="https://wa.me{m.phone}?text=Hi! I found your ${m.item} on Moolya Voice." target="_blank" style="color:#38bdf8; font-size:0.9rem;">💬 Direct WhatsApp Order (Zero Middleman)</a>
+        </div>
+      `).join('');
+    }
+
+    function renderInventory(inv) {
+      document.getElementById('inventoryList').innerHTML = inv.map(i => `
+        <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #334155;">
+          <span>${i.item}</span>
+          <strong style="color:${i.qty < 5 ? '#ef4444' : '#38bdf8'};">${i.qty} ${i.unit}</strong>
+        </div>
+      `).join('');
+    }
+
+    fetch('/api/state').then(r => r.json()).then(d => renderInventory(d.inventory));
+  </script>
+</body>
+</html>
