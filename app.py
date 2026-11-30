@@ -12,7 +12,7 @@ MARKET_RATES = {
 }
 
 INVENTORY = [
-    {"item": "Clay", "qty": 20, "unit": "bags"},
+    {"item": "Clay (మట్టి)", "qty": 20, "unit": "bags"},
     {"item": "22k Gold Wire", "qty": 50, "unit": "grams"},
     {"item": "Iron Rod", "qty": 100, "unit": "kg"},
     {"item": "Aloe Gel", "qty": 5000, "unit": "grams"},
@@ -34,19 +34,27 @@ def get_state():
 
 @app.route("/api/maker", methods=["POST"])
 def process_maker():
-    data = request.json
+    data = request.json or {}
     speech = data.get("speech", "").lower().strip()
     lang = data.get("lang", "te-IN")
 
-    # Extract explicit quantities with units (e.g., "8g", "8 grams", "8 గ్రాముల")
     weights = [float(n) for n in re.findall(r"(\d+\.?\d*)\s*(?:g|gm|gram|grams|kg|quintal|quintals|cup|cups|plate|plates|piece|pieces|jar|jars|గ్రా|గ్రాము|గ్రాముల|కప్పు|కప్పులు|ప్లేట్|ప్లేట్లు|క్వింటా|ग्राम)", speech)]
     cleaned_speech = re.sub(r"\b(?:22|24)\s*(?:k|kt|karat|carat|క్యారెట్|క్యారెట్ల)\b", "", speech)
     numbers = [float(n) for n in re.findall(r"\d+\.?\d*", cleaned_speech)]
 
     rate_words = ["rate", "current", "today", "cost", "price", "entha", "dhara", "retu", "ధర", "రేటు", "ఎంత", "ఈరోజు", "भाव", "रेट", "कीमत"]
     is_rate_query = any(w in speech for w in rate_words) and len(weights) == 0 and len(numbers) == 0
-    qty = weights if len(weights) > 0 else (1 if is_rate_query else (numbers if len(numbers) > 0 else 10))
-    expense = numbers if len(numbers) > 1 and len(weights) == 0 else 0
+
+    if len(weights) > 0:
+        qty = weights[0]
+    elif is_rate_query:
+        qty = 1
+    elif len(numbers) > 0:
+        qty = numbers[0]
+    else:
+        qty = 10
+
+    expense = numbers[1] if (len(numbers) > 1 and len(weights) == 0) else 0
 
     item_name = "Custom Batch"
     unit = "pieces"
@@ -54,7 +62,6 @@ def process_maker():
     total_fair_price = 500
     breakdown = ""
 
-    # 1. GOLD (English + Telugu Script + Tanglish)
     gold_words = ["gold", "ring", "bangle", "chain", "bangaram", "bangaru", "ungaram", "బంగారం", "బంగారు", "గోల్డ్", "ఉంగరం", "सोना", "गोल्ड"]
     sell_words = ["sell", "resale", "old", "ammali", "ammakam", "అమ్మ", "అమ్మాలి", "అమ్మకం", "बेच"]
 
@@ -88,12 +95,11 @@ def process_maker():
             making = round(550 * qty)
             total_fair_price = round((qty * rate) + wastage + making)
             fair_unit_price = round(total_fair_price / max(qty, 1))
-            breakdown = f"Gold ₹{round(qty*rate)} + 8% Wastage ₹{wastage} + Making ₹{making}"
+            breakdown = f"Gold ₹{round(qty * rate)} + 8% Wastage ₹{wastage} + Making ₹{making}"
             en_reply = f"Your fair selling price for {qty:g} grams of crafted {karat_label} gold is {total_fair_price} rupees."
             te_reply = f"{qty:g} గ్రాముల {karat_label} బంగారు ఆభరణానికి న్యాయమైన ధర {total_fair_price} రూపాయలు."
             hi_reply = f"{qty:g} ग्राम {karat_label} सोने के गहने की सही कीमत {total_fair_price} रुपये है।"
 
-    # 2. CHILLI / CROP
     elif any(w in speech for w in ["chilli", "mirchi", "panta", "మిర్చి", "పంట", "मिर्च"]):
         item_name = "Red Chilli Harvest"
         unit = "quintals"
@@ -105,19 +111,17 @@ def process_maker():
         te_reply = f"{qty:g} క్వింటాళ్ల మిర్చికి కనీస న్యాయమైన ధర {total_fair_price} రూపాయలు."
         hi_reply = f"{qty:g} क्विंटल मिर्च का न्यूनतम सही दाम {total_fair_price} रुपये है।"
 
-    # 3. CLAY CUPS
     elif any(w in speech for w in ["clay", "cup", "kulhad", "matti", "kappu", "kappulu", "మట్టి", "కప్పు", "కప్పులు", "मिट्टी", "कुल्हड़"]):
         item_name = "Terracotta Clay Cups"
         unit = "pieces"
         fair_unit_price = 4
         total_fair_price = round(qty * fair_unit_price)
-        INVENTORY["qty"] = max(0, INVENTORY["qty"] - 2)
+        INVENTORY[0]["qty"] = max(0, INVENTORY[0]["qty"] - 2)
         breakdown = "Clay + kiln firing + artisan labor"
         en_reply = f"Your fair price for {qty:g} clay cups is {total_fair_price} rupees, or 4 rupees per cup."
         te_reply = f"{qty:g} మట్టి కప్పులకు న్యాయమైన ధర {total_fair_price} రూపాయలు. ఒక్కో కప్పు 4 రూపాయలు."
         hi_reply = f"{qty:g} मिट्टी के कुल्हड़ का सही दाम {total_fair_price} रुपये है।"
 
-    # 4. LEAF PLATES
     elif any(w in speech for w in ["plate", "leaf", "vistaraaku", "platelu", "విస్తరాకు", "విస్తరాకులు", "ప్లేట్", "ప్లేట్లు", "पत्तल", "प्लेट"]):
         item_name = "Areca Leaf Plates"
         unit = "pieces"
@@ -128,7 +132,6 @@ def process_maker():
         te_reply = f"{qty:g} విస్తరాకు ప్లేట్లకు న్యాయమైన ధర {total_fair_price} రూపాయలు. ఒక్కో ప్లేట్ 3 రూపాయలు."
         hi_reply = f"{qty:g} पत्तल प्लेटों का सही दाम {total_fair_price} रुपये है।"
 
-    # 5. GENERIC FALLBACK
     else:
         base_cost = expense if expense > 0 else (qty * 30)
         total_fair_price = round(base_cost * 1.35)
@@ -158,7 +161,7 @@ def process_maker():
 
 @app.route("/api/publish", methods=["POST"])
 def publish_listing():
-    data = request.json
+    data = request.json or {}
     new_listing = {
         "maker": f"Local {data.get('trade', 'Maker')} (Verified Voice)",
         "item": data.get("item", "Eco Item"),
@@ -173,7 +176,7 @@ def publish_listing():
 
 @app.route("/api/eco-search", methods=["POST"])
 def eco_search():
-    query = request.json.get("query", "").lower()
+    query = (request.json or {}).get("query", "").lower()
     matches = []
     for item in ECO_LISTINGS:
         if any(word in query for word in ["cup", "glass", "tea", "clay", "matti", "kappu", "కప్పు", "कप"]) and "cup" in item["item"].lower():
